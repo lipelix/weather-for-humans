@@ -27,12 +27,12 @@ resource "cloudflare_dns_record" "pocasi_pro_lidi_records_ipv6" {
 }
 
 resource "cloudflare_dns_record" "pocasi_pro_lidi_records_cname" {
-  zone_id  = cloudflare_zone.pocasi_pro_lidi_cz.id
-  name     = "www"
-  content  = "ghs.googlehosted.com"
-  type     = "CNAME"
-  proxied  = true
-  ttl      = 1
+  zone_id = cloudflare_zone.pocasi_pro_lidi_cz.id
+  name    = "www"
+  content = "ghs.googlehosted.com"
+  type    = "CNAME"
+  proxied = true
+  ttl     = 1
 }
 
 output "Cloudlflare_zone_metadata" {

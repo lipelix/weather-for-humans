@@ -54,30 +54,31 @@ jobs:
           args: app deploy ./dispatch.yaml
           cli: gcloud
 
-      # Install the latest version of Terraform CLI and configure the Terraform CLI configuration file with a Terraform Cloud user API token
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v1
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
-          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+          tofu_version: 1.13.11
+          tofu_wrapper: false
 
-      # Since Terraform cloud does not support run variables at this time.
-      # Currently the only to way to pass variables is by creating a `*.auto.tfvars` variables file.
-      - name: Setup Terraform variables
+      # OpenTofu runs on this runner; the state is encrypted in the backend (infrastructure/init.tf).
+      - name: OpenTofu Init
         working-directory: infrastructure
-        id: vars
-        run: |-
-          cat > pipeline.auto.tfvars <<EOF
-          cloudflare_api_token = "${{ secrets.CLOUDFLARE_API_TOKEN }}"
-          openweather_api_key  = "${{ secrets.OPENWEATHER_API_KEY }}"
-          EOF
-          cat pipeline.auto.tfvars
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.STATE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_R2_SECRET_ACCESS_KEY }}
+          TF_VAR_state_bucket: ${{ secrets.STATE_BUCKET }}
+          TF_VAR_cloudflare_account_id: ${{ secrets.STATE_ACCOUNT_ID }}
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: tofu init -input=false
 
-      # Initialize a new or existing Terraform working directory by creating initial files, loading any remote state, downloading modules, etc.
-      - name: Terraform Init
+      - name: OpenTofu Apply
         working-directory: infrastructure
-        run: terraform init
-
-      # Deploy workers and cloudflare infrastructure
-      - name: Deploy workers and cloudflare
-        working-directory: infrastructure
-        run: terraform apply -auto-approve -input=false
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.STATE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.STATE_R2_SECRET_ACCESS_KEY }}
+          TF_VAR_state_bucket: ${{ secrets.STATE_BUCKET }}
+          TF_VAR_cloudflare_account_id: ${{ secrets.STATE_ACCOUNT_ID }}
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_openweather_api_key: ${{ secrets.OPENWEATHER_API_KEY }}
+        run: tofu apply -auto-approve -input=false

@@ -2,6 +2,7 @@ node_modules
 .env
 coverage
 env.auto.tfvars
+local.env
 .terraform
 *.pem
 old_dns_setup.json
